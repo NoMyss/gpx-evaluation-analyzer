@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elevation Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f14;
+    --bg2: #16161f;
+    --accent: #5dffaa;
+    --accent2: #3de891;
+    --text: #f0f0f0;
+    --muted: rgba(255,255,255,0.35);
+    --border: rgba(255,255,255,0.08);
+    --card: rgba(255,255,255,0.04);
+    --red: #ff4d4d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- SCREENS ---- */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ---- HOME ---- */
+  #home {
+    align-items: center;
+    padding: 0 24px 60px;
+  }
+
+  .header {
+    text-align: center;
+    padding: 64px 0 48px;
+  }
+  .header .eyebrow {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 8px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 8vw, 52px);
+    font-weight: 800;
+    letter-spacing: 4px;
+    line-height: 1;
+  }
+  .header .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+    letter-spacing: 2px;
+  }
+
+  .form-area {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  /* File drop zone */
+  .drop-zone {
+    border: 1.5px dashed rgba(93,255,170,0.3);
+    border-radius: 14px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--card);
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(93,255,170,0.06);
+  }
+  .drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-zone .dz-icon { font-size: 28px; margin-bottom: 10px; }
+  .drop-zone .dz-text {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .drop-zone .dz-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .drop-zone.loaded { border-style: solid; border-color: var(--accent2); }
+  .drop-zone.loaded .dz-icon::before { content: '✓ '; color: var(--accent); }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+
+  /* Sliders */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .slider-row input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.12);
+    outline: none;
+  }
+  .slider-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(93,255,170,0.5);
+  }
+  .slider-val {
+    font-size: 26px;
+    font-weight: 800;
+    font-family: 'Syne', sans-serif;
+    color: var(--text);
+    min-width: 32px;
+    text-align: right;
+  }
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .card-icon {
+    font-size: 14px;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+  .card-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+  .card-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .toggle-switch {
+    position: relative;
+    width: 44px; height: 26px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input { display: none; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0.12);
+    border-radius: 13px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .toggle-switch input:checked + .toggle-track {
+    background: var(--accent);
+  }
+  .toggle-switch input:checked + .toggle-track::after {
+    transform: translateX(18px);
+  }
+
+  /* Error */
+  .error-msg {
+    font-size: 12px;
+    color: var(--red);
+    text-align: center;
+    display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  /* Run button */
+  .run-btn {
+    width: 100%;
+    padding: 18px;
+    border: none;
+    border-radius: 14px;
+    background: var(--accent);
+    color: #0a0a0a;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .run-btn:hover { background: #7bffbb; transform: translateY(-1px); }
+  .run-btn:disabled { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.3); cursor: not-allowed; transform: none; }
+  .run-btn .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(0,0,0,0.3);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .run-btn.loading .btn-text { display: none; }
+  .run-btn.loading .spinner { display: block; }
+
+  /* ---- PLOT SCREEN ---- */
+  #plot {
+    flex-direction: column;
+  }
+
+  .plot-header {
+    display: flex;
+    align-items: center;
+    padding: 52px 20px 16px;
+    gap: 12px;
+  }
+  .back-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0;
+  }
+  .back-btn:hover { opacity: 0.7; }
+  .plot-title {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--muted);
+  }
+  .plot-spacer { width: 80px; }
+
+  .stats-bar {
+    display: flex;
+    margin: 0 20px 12px;
+    background: var(--card);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .stat-item {
+    flex: 1;
+    text-align: center;
+    padding: 10px 0;
+    border-right: 1px solid var(--border);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-label { font-size: 9px; font-weight: 800; letter-spacing: 2px; color: var(--muted); }
+  .stat-val { font-size: 18px; font-weight: 800; font-family: 'Syne', sans-serif; }
+
+  .canvas-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    min-height: 0;
+  }
+  canvas#polarCanvas {
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 40px 28px;
+  }
+  .legend-label { font-size: 10px; color: var(--muted); }
+  .legend-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #ff4d4d, #5dffaa, #ff4d4d);
+  }
+
+  /* mobile tweaks */
+  @media (max-width: 400px) {
+    .header h1 { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HOME SCREEN -->
+<div id="home" class="screen active">
+  <div class="header">
+    <div class="eyebrow">ELEVATION</div>
+    <h1>ANALYZER</h1>
+    <div class="sub">GPX Profile Tool</div>
+  </div>
+
+  <div class="form-area">
+
+    <!-- File -->
+    <div>
+      <div class="section-label">GPX FILE</div>
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".gpx">
+        <div class="dz-icon" id="dzIcon">📂</div>
+        <div class="dz-text" id="dzText">GPX Datei laden…</div>
+        <div class="dz-sub">Tippen oder Datei hierher ziehen</div>
+      </div>
+    </div>
+
+    <!-- Slider 1: Sample Rate -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">〰</span>
+        <div>
+          <div class="card-title">SMOOTHING</div>
+          <div class="card-sub">Datenpunkte pro Intervall</div>
+        </div>
+        <div class="slider-val" id="val1">4</div>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="slider1" min="1" max="10" value="4" step="1">
+      </div>
+    </div>
+
+    <!-- Slider 2: Normalization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">⊞</span>
+        <div>
+          <div class="card-title">NORMALISIERUNG</div>
+          <div class="card-sub">nte Wurzel der Streckenlängen</div>
+        </div>
+        <div class="slider-val" id="val2">1</div>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="slider2" min="1" max="10" value="1" step="1">
+      </div>
+    </div>
+
+    <!-- Toggle -->
+    <div class="card">
+      <div class="toggle-row">
+        <div>
+          <div class="card-title">0% AUSBLENDEN</div>
+          <div class="card-sub">Flache Abschnitte ignorieren</div>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="excludeZero">
+          <div class="toggle-track"></div>
+        </label>
+      </div>
+    </div>
+
+    <div class="error-msg" id="errorMsg">Fehler beim Lesen der GPX-Datei.</div>
+
+    <!-- Run -->
+    <button class="run-btn" id="runBtn" disabled>
+      <div class="spinner"></div>
+      <span class="btn-text">▶ ANALYSE STARTEN</span>
+    </button>
+
+  </div>
+</div>
+
+<!-- PLOT SCREEN -->
+<div id="plot" class="screen">
+  <div class="plot-header">
+    <button class="back-btn" id="backBtn">‹ ZURÜCK</button>
+    <div class="plot-title">ELEVATION PROFIL</div>
+    <div class="plot-spacer"></div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-label">SMOOTH</div>
+      <div class="stat-val" id="statSmooth">–</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">NORM</div>
+      <div class="stat-val" id="statNorm">–</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">PUNKTE</div>
+      <div class="stat-val" id="statPoints">–</div>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="polarCanvas"></canvas>
+  </div>
+
+  <div class="legend">
+    <span class="legend-label">Bergab</span>
+    <div class="legend-bar"></div>
+    <span class="legend-label">Bergauf</span>
+  </div>
+</div>
+
+<script>
+// ---- GPX PARSER ----
+function parseGPX(text) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(text, 'application/xml');
+  const tags = ['trkpt', 'rtept', 'wpt'];
+  let points = [];
+  for (const tag of tags) {
+    doc.querySelectorAll(tag).forEach(pt => {
+      const lat = parseFloat(pt.getAttribute('lat'));
+      const lon = parseFloat(pt.getAttribute('lon'));
+      const eleEl = pt.querySelector('ele');
+      const ele = eleEl ? parseFloat(eleEl.textContent) : 0;
+      if (!isNaN(lat) && !isNaN(lon)) points.push({ lat, lon, ele });
+    });
+    if (points.length > 0) break;
+  }
+  return points;
+}
+
+// ---- HAVERSINE ----
+function coordToMeters(lat1, lon1, lat2, lon2) {
+  const R = 6378137;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 +
+            Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// ---- ANALYSIS ----
+function analyzeGPX(points, sampleRate, smoothing, excludeZero) {
+  const degBins = new Array(180).fill(0);
+  let startPoint = null;
+  let neglect = 0;
+
+  for (const pt of points) {
+    neglect++;
+    if (neglect % sampleRate !== 0) continue;
+    if (!startPoint) { startPoint = pt; continue; }
+
+    const meters = coordToMeters(startPoint.lat, startPoint.lon, pt.lat, pt.lon);
+    const hm = pt.ele - startPoint.ele;
+
+    if (meters > 0) {
+      let bin = Math.floor(100 * hm / meters) * 3 + 90;
+      if (bin < 0) bin = 0;
+      else if (bin > 179) bin = 179;
+      degBins[bin] += meters;
+    }
+    startPoint = pt;
+  }
+
+  if (excludeZero) degBins[90] = 0;
+
+  const total = degBins.reduce((a, b) => a + b, 0);
+  let normalized = total > 0
+    ? degBins.map(v => Math.pow(v / total, 1.0 / smoothing))
+    : [...degBins];
+
+  const maxVal = Math.max(...normalized) || 1;
+  normalized = normalized.map(v => v / maxVal);
+
+  const angles = normalized.map((_, i) => -Math.PI/2 + (Math.PI / 179) * i);
+  return { normalized, angles };
+}
+
+// ---- COLOR HELPER ----
+function gradientColor(pos) {
+  // red → green → red
+  if (pos < 0.5) {
+    const t = pos * 2;
+    return `rgb(${Math.round(255*(1-t))}, ${Math.round(255*t)}, 0)`;
+  } else {
+    const t = (pos - 0.5) * 2;
+    return `rgb(${Math.round(255*t)}, ${Math.round(255*(1-t))}, 0)`;
+  }
+}
+
+// ---- DRAW POLAR PLOT ----
+function drawPolar(canvas, normalized, angles, title) {
+  const dpr = window.devicePixelRatio || 1;
+  const wrap = canvas.parentElement;
+  const size = Math.min(wrap.clientWidth, wrap.clientHeight, 500);
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, size, size);
+
+  const cx = size / 2;
+  const cy = size * 0.54;
+  const radius = size * 0.40;
+
+  // Background rings
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  ctx.lineWidth = 1;
+  for (const r of [0.25, 0.5, 0.75, 1.0]) {
+    ctx.beginPath();
+    // half-circle pointing LEFT (π/2 to 3π/2, counterclockwise = pointing left)
+    ctx.arc(cx, cy, radius * r, Math.PI/2, -Math.PI/2, true);
+    ctx.stroke();
+  }
+
+  // Data lines
+  for (let i = 0; i < 180; i++) {
+    const angle = angles[i];
+    const val = normalized[i];
+    const pos = i / 179;
+    const color = gradientColor(pos);
+
+    // angle=0 → right in canvas coords; we want angle=0 → left
+    // so flip: use -angle, and x = cx - cos(angle)*val*radius
+    const x2 = cx - Math.cos(angle) * val * radius;
+    const y2 = cy - Math.sin(angle) * val * radius;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // Axis labels
+  const labels = [
+    { pct: -30, label: '-30%' },
+    { pct: -20, label: '-20%' },
+    { pct: -10, label: '-10%' },
+    { pct:   0, label:  '0%' },
+    { pct:  10, label: '+10%' },
+    { pct:  20, label: '+20%' },
+    { pct:  30, label: '+30%' },
+  ];
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.font = `700 10px 'JetBrains Mono', monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const { pct, label } of labels) {
+    const angle = pct * Math.PI / 100; // same mapping as data: percent * 3 bins → angle
+    const lx = cx - Math.cos(angle) * (radius + 22);
+    const ly = cy - Math.sin(angle) * (radius + 22);
+    ctx.fillText(label, lx, ly);
+  }
+
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.fill();
+
+  // Title
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.font = `700 12px 'JetBrains Mono', monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  const maxW = size * 0.8;
+  // truncate if needed
+  let t = title;
+  while (ctx.measureText(t).width > maxW && t.length > 6) t = t.slice(0, -1);
+  if (t !== title) t += '…';
+  ctx.fillText(t, cx, 14);
+}
+
+// ---- STATE ----
+let gpxPoints = [];
+let gpxName = '';
+
+// ---- UI WIRING ----
+const slider1 = document.getElementById('slider1');
+const slider2 = document.getElementById('slider2');
+const val1 = document.getElementById('val1');
+const val2 = document.getElementById('val2');
+const fileInput = document.getElementById('fileInput');
+const dropZone = document.getElementById('dropZone');
+const dzIcon = document.getElementById('dzIcon');
+const dzText = document.getElementById('dzText');
+const runBtn = document.getElementById('runBtn');
+const errorMsg = document.getElementById('errorMsg');
+const backBtn = document.getElementById('backBtn');
+const excludeZeroEl = document.getElementById('excludeZero');
+
+slider1.addEventListener('input', () => val1.textContent = slider1.value);
+slider2.addEventListener('input', () => val2.textContent = slider2.value);
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// Drag & drop
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) loadFile(fileInput.files[0]);
+});
+
+function loadFile(file) {
+  errorMsg.classList.remove('visible');
+  const reader = new FileReader();
+  reader.onload = e => {
+    const points = parseGPX(e.target.result);
+    if (points.length === 0) {
+      errorMsg.textContent = 'Keine Track-Punkte in GPX gefunden.';
+      errorMsg.classList.add('visible');
+      return;
+    }
+    gpxPoints = points;
+    gpxName = file.name.replace(/\.gpx$/i, '');
+    dzIcon.textContent = '✓';
+    dzIcon.style.color = '#5dffaa';
+    dzText.textContent = gpxName;
+    dropZone.classList.add('loaded');
+    runBtn.disabled = false;
+  };
+  reader.onerror = () => {
+    errorMsg.textContent = 'Fehler beim Lesen der Datei.';
+    errorMsg.classList.add('visible');
+  };
+  reader.readAsText(file);
+}
+
+runBtn.addEventListener('click', () => {
+  if (!gpxPoints.length) return;
+  runBtn.classList.add('loading');
+  runBtn.disabled = true;
+
+  setTimeout(() => {
+    const sampleRate = parseInt(slider1.value);
+    const smoothing  = parseInt(slider2.value);
+    const excludeZero = excludeZeroEl.checked;
+
+    const { normalized, angles } = analyzeGPX(gpxPoints, sampleRate, smoothing, excludeZero);
+
+    document.getElementById('statSmooth').textContent = sampleRate;
+    document.getElementById('statNorm').textContent = smoothing;
+    document.getElementById('statPoints').textContent = gpxPoints.length.toLocaleString('de');
+
+    showScreen('plot');
+    runBtn.classList.remove('loading');
+    runBtn.disabled = false;
+
+    requestAnimationFrame(() => {
+      const canvas = document.getElementById('polarCanvas');
+      drawPolar(canvas, normalized, angles, gpxName);
+    });
+  }, 50);
+});
+
+backBtn.addEventListener('click', () => showScreen('home'));
+
+// Redraw on resize
+window.addEventListener('resize', () => {
+  if (document.getElementById('plot').classList.contains('active')) {
+    const canvas = document.getElementById('polarCanvas');
+    if (canvas._lastData) {
+      drawPolar(canvas, canvas._lastData.normalized, canvas._lastData.angles, canvas._lastData.title);
+    }
+  }
+});
+
+// Store last data for resize
+const origDraw = drawPolar;
+window.drawPolar = (canvas, normalized, angles, title) => {
+  canvas._lastData = { normalized, angles, title };
+  origDraw(canvas, normalized, angles, title);
+};
+</script>
+</body>
+</html>
