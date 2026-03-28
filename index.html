@@ -564,7 +564,7 @@ function drawPolar(canvas, normalized, angles, title) {
 
     // angle=0 → right in canvas coords; we want angle=0 → left
     // so flip: use -angle, and x = cx - cos(angle)*val*radius
-    const x2 = cx - Math.cos(angle) * val * radius;
+    const x2 = cx + Math.cos(angle) * val * radius;
     const y2 = cy - Math.sin(angle) * val * radius;
 
     ctx.strokeStyle = color;
@@ -590,8 +590,8 @@ function drawPolar(canvas, normalized, angles, title) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const { pct, label } of labels) {
-    const angle = pct * Math.PI / 100; // same mapping as data: percent * 3 bins → angle
-    const lx = cx - Math.cos(angle) * (radius + 22);
+    const angle = (pct * 3 / 179) * Math.PI; // same mapping as data: percent * 3 bins → angle
+    const lx = cx + Math.cos(angle) * (radius + 22);
     const ly = cy - Math.sin(angle) * (radius + 22);
     ctx.fillText(label, lx, ly);
   }
